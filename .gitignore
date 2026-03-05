@@ -1,0 +1,34 @@
+# Python и виртуальное окружение
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+
+# Большие файлы и отчёты
+reports/
+logs/
+*.xlsx
+*.jsonl
+*.log
+*.bin
+*.pth
+*.safetensors
+*.zip
+
+# MacOS системные файлы
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Редакторы и IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Alembic временные файлы
+alembic/env.pyc
+alembic/versions/*.pyc
