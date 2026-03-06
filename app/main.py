@@ -10,7 +10,7 @@ import os
 
 from app.core.database import get_db, engine, Base
 from app.core.security import get_current_user
-from app.api import auth, logs, analyze, reports   # твои существующие роутеры
+from app.api import auth, logs, analyze, reports  
 from app.services.llm_service import analyze_with_llama
 from app.utils.preprocess import parse_graylog_logs, aggregate_logs
 from app.models.report import Report
@@ -21,12 +21,10 @@ app = FastAPI(title="AI IDS Web")
 
 templates = Jinja2Templates(directory="templates")
 
-# Главная страница
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
-# Загрузка + анализ
 @app.post("/upload", response_class=HTMLResponse)
 async def upload_file(
     request: Request,
@@ -41,7 +39,6 @@ async def upload_file(
     
     result = analyze_with_llama(parsed, aggregated)
     
-    # Сохраняем в БД
     report = Report(
         report_type="web",
         data=result.dict(),
@@ -56,7 +53,6 @@ async def upload_file(
         "report_id": report.id
     })
 
-# Скачивание Excel
 @app.get("/download/{report_id}")
 async def download_excel(report_id: int, db: Session = Depends(get_db)):
     report = db.query(Report).filter(Report.id == report_id).first()
@@ -76,7 +72,6 @@ async def download_excel(report_id: int, db: Session = Depends(get_db)):
     
     return FileResponse(filename, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", filename=filename)
 
-# Подключаем остальные API
 app.include_router(auth.router, prefix="/api/auth")
 app.include_router(logs.router, prefix="/api")
 app.include_router(analyze.router, prefix="/api")

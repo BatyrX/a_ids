@@ -19,17 +19,16 @@ async def start_analysis(
     db: Session = Depends(get_db)
 ):
     content = await file.read()
-    raw_logs = json.loads(content)          # ← добавил импорт json ниже
+    raw_logs = json.loads(content)        
     
     parsed = parse_graylog_logs(raw_logs)
     aggregated = aggregate_logs(parsed)
     
     result = analyze_with_llama(parsed, aggregated)
     
-    # Сохраняем отчёт в базу
     report = Report(
         report_type="manual",
-        data=result.dict(),                 # или result.model_dump() если Pydantic v2
+        data=result.dict(),             
         generated_at=datetime.utcnow()
     )
     db.add(report)

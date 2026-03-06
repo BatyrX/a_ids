@@ -12,16 +12,13 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 load_dotenv()
 
-# ─── Настройки ───────────────────────────────────────────────────────────────
 GROQ_API_KEY  = os.getenv("GROQ_API_KEY", "")
 OLLAMA_HOST   = os.getenv("OLLAMA_HOST",  "http://127.0.0.1:11434")
 OLLAMA_MODEL  = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 
-# Groq модели Llama (быстрые, бесплатные)
-GROQ_MODEL    = "llama-3.1-8b-instant"   # или "llama3-70b-8192" для лучшего качества
+GROQ_MODEL    = "llama-3.1-8b-instant"   
 
 
-# ─── Модель результата ───────────────────────────────────────────────────────
 class AnalysisResult(BaseModel):
     total_events: int
     attacks_by_type: dict
@@ -31,9 +28,7 @@ class AnalysisResult(BaseModel):
     recommendations: list
 
 
-# ─── Промпт ──────────────────────────────────────────────────────────────────
 def _build_prompt(parsed_logs: list, aggregated: dict) -> str:
-    # Groq лимит ~6000 TPM — берём топ-10 логов и топ-10 IP из агрегации
     top_ips = dict(sorted(aggregated.items(), key=lambda x: x[1]["total_events"], reverse=True)[:10])
     samples = json.dumps(parsed_logs[:10], ensure_ascii=False, separators=(',', ':'))
     agg_str = json.dumps(top_ips,          ensure_ascii=False, separators=(',', ':'))
@@ -67,7 +62,6 @@ Threat: Low<100, Medium 100-500, High 500-2000, Critical>2000.
 ONLY JSON."""
 
 
-# ─── Groq (облако, быстро) ───────────────────────────────────────────────────
 def _call_groq(prompt: str) -> str:
     from groq import Groq
     client = Groq(api_key=GROQ_API_KEY)
@@ -76,12 +70,11 @@ def _call_groq(prompt: str) -> str:
         messages=[{"role": "user", "content": prompt}],
         temperature=0.2,
         max_tokens=2048,
-        response_format={"type": "json_object"},  # JSON-mode
+        response_format={"type": "json_object"}, 
     )
     return response.choices[0].message.content.strip()
 
 
-# ─── Ollama (локально) ───────────────────────────────────────────────────────
 def _call_ollama(prompt: str) -> str:
     url = f"{OLLAMA_HOST}/api/generate"
     payload = {
@@ -101,7 +94,6 @@ def _call_ollama(prompt: str) -> str:
     return resp.json().get("response", "").strip()
 
 
-# ─── Парсинг JSON из ответа ──────────────────────────────────────────────────
 def _parse_json(raw: str) -> dict:
     raw = raw.strip()
     if raw.startswith("```"):
@@ -116,11 +108,9 @@ def _parse_json(raw: str) -> dict:
         raise ValueError(f"Невалидный JSON от модели: {e}\nОтвет:\n{raw[:500]}")
 
 
-# ─── Основная функция ────────────────────────────────────────────────────────
 def analyze_with_llama(parsed_logs: list, aggregated: dict) -> AnalysisResult:
     prompt = _build_prompt(parsed_logs, aggregated)
 
-    # Приоритет: Groq (если есть ключ) → Ollama (если запущена)
     if GROQ_API_KEY:
         print(f"[LLM] Используем Groq ({GROQ_MODEL}) — облако")
         raw = _call_groq(prompt)
@@ -131,7 +121,6 @@ def analyze_with_llama(parsed_logs: list, aggregated: dict) -> AnalysisResult:
     return AnalysisResult(**_parse_json(raw))
 
 
-# ─── Health-check ─────────────────────────────────────────────────────────────
 def check_ollama_health() -> dict:
     try:
         resp = requests.get(f"{OLLAMA_HOST}/api/tags", timeout=5)
@@ -144,7 +133,6 @@ def check_ollama_health() -> dict:
         return {"status": "error", "detail": str(e)}
 
 
-# ─── Препроцессинг логов ──────────────────────────────────────────────────────
 def parse_graylog_logs(raw_logs: List[Dict]) -> List[Dict]:
     parsed = []
     for log in raw_logs:
